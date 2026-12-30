@@ -25,7 +25,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 </style></head><body><main>
 <h1>Sóng Nhạc Studio</h1>
 <canvas id="c" width="720" height="1280"></canvas>
-<div class="row"><label class="file">Chọn nhạc<input id="song" type="file" accept="audio/*"></label><button id="play" disabled>Phát</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Tua"></div>
+<div class="row"><label class="file">Chọn nhạc<input id="song" type="file"></label><button id="play" disabled>Phát</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Tua"></div>
 <div class="row"><button id="rec" class="main" disabled>Xuất video</button><button id="save" hidden>Lưu video về máy</button><label class="file">Ảnh nền<input id="bg" type="file" accept="image/*"></label><label class="file">Logo giữa<input id="logo" type="file" accept="image/*"></label></div>
 <p id="msg" role="status">Chọn một bài hát để bắt đầu. Sóng đang chạy thử.</p>
 <div class="grid" id="ctl"></div>
@@ -45,6 +45,19 @@ const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width
 c.onpointerdown=e=>{const[x,y]=at(e),items=[['x','pos'],['tx','ty']];if(logoImg&&S.style!='Vòng tròn')items.push(['lx','ly']);const d=([a,b])=>Math.hypot((S[a]-x)*c.width,(S[b]-y)*c.height);const[a,b]=items.sort((p,q)=>d(p)-d(q))[0];drag={a,b,dx:S[a]-x,dy:S[b]-y};c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(!drag)return;const[x,y]=at(e),lim=v=>Math.min(.97,Math.max(.03,v));S[drag.a]=lim(x+drag.dx);S[drag.b]=lim(y+drag.dy);if(drag.b=='pos')$('k_pos').value=S.pos};
 c.onpointerup=c.onpointercancel=()=>{drag=null;try{localStorage.setItem('sn',JSON.stringify(S))}catch(x){}};
+const TABS={'Sóng':['style','count','gain','smooth','thick','spin','pos'],'Màu và hiệu ứng':['c1','c2','dots','beat'],'Khung và chữ':['ratio','title','dim'],'Mẫu':[]};
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+const bar=el('div'),box=el('div'),nameIn=el('input'),list=el('select'),bSave=el('button','Lưu mẫu'),bDel=el('button','Xóa mẫu');
+bar.className=box.className='row';nameIn.type='text';nameIn.placeholder='Tên mẫu';list.setAttribute('aria-label','Chọn mẫu');box.append(nameIn,bSave,list,bDel);$('ctl').before(bar,box);
+const tab=n=>{for(const b of bar.children)b.className=b.textContent==n?'main':'';for(const k of Object.values(TABS).flat())$('k_'+k).parentNode.style.display=TABS[n].includes(k)?'':'none';box.style.display=n=='Mẫu'?'':'none'};
+for(const n in TABS){const b=el('button',n);b.onclick=()=>tab(n);bar.append(b)}
+let T={};try{T=JSON.parse(localStorage.getItem('snTpl'))||{}}catch(e){}
+const fill=sel=>{list.replaceChildren(new Option('Chọn mẫu đã lưu',''),...Object.keys(T).map(n=>new Option(n)));list.value=sel||''};
+const keep=()=>{try{localStorage.setItem('snTpl',JSON.stringify(T))}catch(e){$('msg').textContent='Không lưu được mẫu trên trình duyệt này.'}};
+bSave.onclick=()=>{const n=nameIn.value.trim()||'Mẫu '+(Object.keys(T).length+1);const{title,...rest}=S;T[n]=rest;fill(n);$('msg').textContent='Đã lưu '+n+'.';keep()};
+list.onchange=()=>{const t=T[list.value];if(!t)return;Object.assign(S,t);for(const k of Object.values(TABS).flat())if(k!='title'){const e=$('k_'+k);e.value=S[k];e.dispatchEvent(new Event('input'))}};
+bDel.onclick=()=>{if(!list.value)return;delete T[list.value];fill();keep()};
+fill();tab('Sóng');
 const au=new Audio();let ac,an,dest,data=new Uint8Array(1024),recorder,blob,dl,bgImg,logoImg,angle=0;
 const msg=t=>$('msg').textContent=t;
 function setup(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();const s=ac.createMediaElementSource(au);an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=S.smooth;s.connect(an);an.connect(ac.destination);if(ac.createMediaStreamDestination){dest=ac.createMediaStreamDestination();an.connect(dest)}}
