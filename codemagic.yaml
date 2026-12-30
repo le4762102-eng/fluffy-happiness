@@ -8,3 +8,7 @@ workflows:
       - mkdir Payload && cp -R build/Release-iphoneos/SongNhac.app Payload/ && zip -r SongNhac.ipa Payload
     artifacts:
       - SongNhac.ipa
+    publishing:
+      email:
+        recipients:
+          - email_cua_ban@gmail.com
