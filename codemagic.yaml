@@ -1,0 +1,10 @@
+workflows:
+  ipa:
+    name: Build IPA
+    instance_type: mac_mini_m2
+    scripts:
+      - brew install xcodegen && xcodegen
+      - xcodebuild -project SongNhac.xcodeproj -target SongNhac -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build"
+      - mkdir Payload && cp -R build/Release-iphoneos/SongNhac.app Payload/ && zip -r SongNhac.ipa Payload
+    artifacts:
+      - SongNhac.ipa
