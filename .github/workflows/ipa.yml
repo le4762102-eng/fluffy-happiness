@@ -1,1 +1,14 @@
-
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: xcodebuild -project SongNhac.xcodeproj -target SongNhac -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build"
+      - run: mkdir Payload && cp -R build/Release-iphoneos/SongNhac.app Payload/ && zip -r SongNhac.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SongNhac-ipa
+          path: SongNhac.ipa
